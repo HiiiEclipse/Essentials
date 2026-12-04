@@ -7,3 +7,6 @@ public class CloseGame : MonoBehaviour
         Application.Quit();
     }
 }
+
+
+//AI ASSISTED

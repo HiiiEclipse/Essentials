@@ -1,98 +1,151 @@
+
 using UnityEngine;
 
-/// <summary>
-/// The SimpleCharacterController class controls basic movement of a 2D platformer character.
-/// This includes horizontal movement and jumping, adding gravity, and maintaining character position on the x-axis.
-/// </summary>
 [Tooltip("Controls basic movement of a 2D platformer character.")]
 [RequireComponent(typeof(CharacterController))]
 public class MySimpleCharacterController : MonoBehaviour
 {
-    [Tooltip("The speed at which the character moves horizontally.")]
+    [Header("Movement")]
     public float moveSpeed = 5f;
-
-    [Tooltip("The upward force applied when the character jumps.")]
     public float jumpForce = 4f;
-
-    [Tooltip("The constant downward force applied by gravity.")]
     public float gravity = -9.81f;
+
+    [Header("Wall Jump Settings")]
+    public float wallJumpForceX = 8f;
+    public float wallJumpForceY = 6f;
+    public float wallCheckDistance = 0.6f;
+    public LayerMask wallLayer;
+
+    [Header("Wall Jump Control")]
+    public float horizontalDeceleration = 12f;
+    public float airControl = 0.5f;
+
+    [Header("Jump Settings")]
+    public float jumpBufferTime = 0.15f;
 
     private CharacterController controller;
     private Vector3 velocity;
-    private Transform thisTransform;
-    private int jumpCount = 0;
-    private int maxJumps = 2;
-    //add a roll to the character controller
-   
-    
 
-    /// <summary>
-    /// Initialize required components.
-    /// </summary>
+    private bool isTouchingWall;
+    private int wallDirection;
+
+    private bool isWallJumping;
+
+    private float jumpBufferCounter;
+
     private void Start()
     {
         controller = GetComponent<CharacterController>();
-        thisTransform = transform;
     }
 
-    /// <summary>
-    /// Controls character movement and position every frame.
-    /// </summary>
     private void Update()
     {
-        MoveCharacter();
-        controller.Move(velocity * Time.deltaTime);
+        CheckForWall();
+
+        HandleMovement();
+
         ApplyGravity();
+
+        controller.Move(velocity * Time.deltaTime);
+
         KeepCharacterOnXAxis();
     }
 
-    /// <summary>
-    /// Handles horizontal movement and jumping.
-    /// </summary>
-    private void MoveCharacter()
+    private void CheckForWall()
     {
-        // Handle horizontal movement
-        var moveInput = Input.GetAxis("Horizontal");
-        var move = new Vector3(moveInput, 0f, 0f) * (moveSpeed * Time.deltaTime);
-        controller.Move(move);
+        RaycastHit hit;
 
-        // Handle jumping
-        if (Input.GetButtonDown("Jump") && jumpCount < maxJumps)
+        if (Physics.Raycast(transform.position, Vector3.right,
+            out hit, wallCheckDistance, wallLayer))
         {
-            velocity.y = Mathf.Sqrt(jumpForce * -2f * gravity);
-            jumpCount++;
+            isTouchingWall = true;
+            wallDirection = 1;
+        }
+        else if (Physics.Raycast(transform.position, Vector3.left,
+            out hit, wallCheckDistance, wallLayer))
+        {
+            isTouchingWall = true;
+            wallDirection = -1;
+        }
+        else
+        {
+            isTouchingWall = false;
+            wallDirection = 0;
         }
     }
 
-    /// <summary>
-    /// Defines the character's behavior under gravity.
-    /// </summary>
+    private void HandleMovement()
+    {
+        float moveInput = Input.GetAxisRaw("Horizontal");
+
+        // Jump buffering
+        if (Input.GetButtonDown("Jump"))
+        {
+            jumpBufferCounter = jumpBufferTime;
+        }
+        else
+        {
+            jumpBufferCounter -= Time.deltaTime;
+        }
+
+        // Horizontal movement
+        if (!isWallJumping)
+        {
+            velocity.x = moveInput * moveSpeed;
+        }
+        else
+        {
+            velocity.x = Mathf.MoveTowards(
+                velocity.x,
+                moveInput * moveSpeed * airControl,
+                horizontalDeceleration * Time.deltaTime
+            );
+
+            if (Mathf.Abs(velocity.x) < 0.1f)
+            {
+                velocity.x = 0f;
+                isWallJumping = false;
+            }
+        }
+
+        // Wall jump
+        if (jumpBufferCounter > 0f && isTouchingWall)
+        {
+            velocity.x = -wallDirection * wallJumpForceX;
+            velocity.y = wallJumpForceY;
+
+            isWallJumping = true;
+            jumpBufferCounter = 0f;
+        }
+        // Normal ground jump
+        else if (jumpBufferCounter > 0f && controller.isGrounded)
+        {
+            velocity.y = Mathf.Sqrt(jumpForce * -2f * gravity);
+
+            isWallJumping = false;
+            jumpBufferCounter = 0f;
+        }
+    }
+
     private void ApplyGravity()
     {
-        // Apply gravity when off the ground
         if (!controller.isGrounded)
         {
             velocity.y += gravity * Time.deltaTime;
         }
-        else
+        else if (velocity.y < 0f)
         {
-            // Reset vertical velocity when on the ground
             velocity.y = 0f;
-            jumpCount = 0;
         }
-
-        // Apply velocity
-        controller.Move(velocity * Time.deltaTime);
     }
 
-    /// <summary>
-    /// Ensures the character remains on the x-axis.
-    /// </summary>
     private void KeepCharacterOnXAxis()
     {
-        // Lock the z-axis position to maintain 2D movement
-        var currentPosition = thisTransform.position;
+        Vector3 currentPosition = transform.position;
         currentPosition.z = 0f;
-        thisTransform.position = currentPosition;
+        transform.position = currentPosition;
     }
 }
+
+
+//AI ASSISTED
