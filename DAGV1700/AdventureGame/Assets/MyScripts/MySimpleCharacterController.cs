@@ -6,19 +6,23 @@ using UnityEngine;
 public class MySimpleCharacterController : MonoBehaviour
 {
     [Header("Movement")]
-    public float moveSpeed = 5f;
+    public float moveSpeed = 7f;
     public float jumpForce = 4f;
-    public float gravity = -9.81f;
+    public float gravity = -35f;
+
+    [Header("Jump Height")]
+    [Range(0.1f, 1f)]
+    public float jumpCutMultiplier = 0.7071f;
 
     [Header("Wall Jump Settings")]
-    public float wallJumpForceX = 8f;
-    public float wallJumpForceY = 6f;
+    public float wallJumpForceX = 12f;
+    public float wallJumpForceY = 14f;
     public float wallCheckDistance = 0.6f;
     public LayerMask wallLayer;
 
     [Header("Wall Jump Control")]
-    public float horizontalDeceleration = 12f;
-    public float airControl = 0.5f;
+    public float horizontalDeceleration = 14f;
+    public float airControl = 1f;
 
     [Header("Jump Settings")]
     public float jumpBufferTime = 0.15f;
@@ -30,6 +34,7 @@ public class MySimpleCharacterController : MonoBehaviour
     private int wallDirection;
 
     private bool isWallJumping;
+    private bool canCutJump;
 
     private float jumpBufferCounter;
 
@@ -43,6 +48,13 @@ public class MySimpleCharacterController : MonoBehaviour
         CheckForWall();
 
         HandleMovement();
+
+        // Variable jump height
+        if (Input.GetButtonUp("Jump") && canCutJump && velocity.y > 0f)
+        {
+            velocity.y *= jumpCutMultiplier;
+            canCutJump = false;
+        }
 
         ApplyGravity();
 
@@ -89,23 +101,26 @@ public class MySimpleCharacterController : MonoBehaviour
         }
 
         // Horizontal movement
-        if (!isWallJumping)
+        if (isWallJumping)
         {
-            velocity.x = moveInput * moveSpeed;
+            float targetSpeed = moveInput * moveSpeed;
+
+            // Smoothly transition from wall-jump momentum
+            // back to normal movement
+            velocity.x = Mathf.MoveTowards(
+                velocity.x,
+                targetSpeed,
+                horizontalDeceleration * airControl * Time.deltaTime
+            );
+
+            if (Mathf.Abs(velocity.x - targetSpeed) < 0.1f)
+            {
+                isWallJumping = false;
+            }
         }
         else
         {
-            velocity.x = Mathf.MoveTowards(
-                velocity.x,
-                moveInput * moveSpeed * airControl,
-                horizontalDeceleration * Time.deltaTime
-            );
-
-            if (Mathf.Abs(velocity.x) < 0.1f)
-            {
-                velocity.x = 0f;
-                isWallJumping = false;
-            }
+            velocity.x = moveInput * moveSpeed;
         }
 
         // Wall jump
@@ -115,6 +130,7 @@ public class MySimpleCharacterController : MonoBehaviour
             velocity.y = wallJumpForceY;
 
             isWallJumping = true;
+            canCutJump = false;
             jumpBufferCounter = 0f;
         }
         // Normal ground jump
@@ -123,6 +139,7 @@ public class MySimpleCharacterController : MonoBehaviour
             velocity.y = Mathf.Sqrt(jumpForce * -2f * gravity);
 
             isWallJumping = false;
+            canCutJump = true;
             jumpBufferCounter = 0f;
         }
     }
@@ -136,6 +153,10 @@ public class MySimpleCharacterController : MonoBehaviour
         else if (velocity.y < 0f)
         {
             velocity.y = 0f;
+
+            // Reset wall jump state after landing
+            isWallJumping = false;
+            canCutJump = false;
         }
     }
 

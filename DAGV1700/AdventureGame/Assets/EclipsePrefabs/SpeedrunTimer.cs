@@ -1,18 +1,18 @@
+
 using UnityEngine;
 using TMPro;
 
 public class SpeedrunTimer : MonoBehaviour
 {
-    private TMP_Text timerText;
+    [SerializeField] private TMP_Text timerText;
+
     private float elapsedTime = 0f;
 
     void Start()
     {
-        timerText = FindFirstObjectByType<TMP_Text>();
-
         if (timerText == null)
         {
-            Debug.LogError("Couldn't find any TextMeshPro text in the scene!");
+            Debug.LogError("Timer Text has not been assigned!");
             enabled = false;
             return;
         }
@@ -35,7 +35,5 @@ public class SpeedrunTimer : MonoBehaviour
         );
     }
 }
-
-
 
 //AI ASSISTED
