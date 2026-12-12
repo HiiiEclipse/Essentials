@@ -26,6 +26,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/EclipsePrefabs/MyScene/Tutorial.unity
     guid: 7b8d9951776a545428fbfc679706408f
+  - enabled: 1
+    path: Assets/EclipsePrefabs/MyScene/NewLevel.unity
+    guid: 690e200c54eeb2c45a1180f998087d17
+  - enabled: 0
+    path: Assets/EclipsePrefabs/MyScene/UI Screen.unity
+    guid: 8e498afcfd39c1643b12ecbf302c5bb7
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
